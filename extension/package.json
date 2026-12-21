@@ -1,6 +1,6 @@
 {
   "name": "hyperchord",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Extract chords from audio or MIDI tracks into a labelled chord track; name any selected chord.",
   "main": "dist/extension.js",
   "engines": {
