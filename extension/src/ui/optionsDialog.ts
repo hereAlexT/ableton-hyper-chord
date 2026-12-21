@@ -8,6 +8,7 @@ export interface OptionsDialogData {
   subtitle?: string;
   source: "midi" | "audio";
   values: ExtractOptions;
+  keyOptions: { value: string; label: string }[];
 }
 
 export function renderOptionsHtml(data: OptionsDialogData): string {
@@ -22,7 +23,7 @@ export async function askExtractOptions(context: Ctx, data: OptionsDialogData): 
   const url = `data:text/html,${encodeURIComponent(renderOptionsHtml(data))}`;
   let raw: string;
   try {
-    raw = await context.ui.showModalDialog(url, 560, data.source === "audio" ? 330 : 450);
+    raw = await context.ui.showModalDialog(url, 560, data.source === "audio" ? 390 : 510);
   } catch (error) {
     console.warn("hyper-chord: options dialog closed without a result:", error);
     return null;

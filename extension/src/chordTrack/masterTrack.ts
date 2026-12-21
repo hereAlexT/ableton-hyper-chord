@@ -6,15 +6,16 @@ import type { Ctx, LiveMidiTrack } from "./liveTypes.js";
 /** The singleton chord track, found by name; created (and named) if missing. */
 export async function getOrCreateMasterChordTrack(context: Ctx): Promise<LiveMidiTrack> {
   const existing = findMasterChordTrack(context);
-  if (existing) return existing;
+  if (existing) {
+    if (existing.name !== SETTINGS.masterTrackName) existing.name = SETTINGS.masterTrackName;
+    return existing;
+  }
   return createChordTrack(context, SETTINGS.masterTrackName);
 }
 
 export function findMasterChordTrack(context: Ctx): LiveMidiTrack | null {
-  for (const t of context.application.song.tracks) {
-    if (t instanceof MidiTrack && t.name === SETTINGS.masterTrackName) return t;
-  }
-  return null;
+  const midi = context.application.song.tracks.filter((t): t is LiveMidiTrack => t instanceof MidiTrack);
+  return midi.find((t) => t.name === SETTINGS.masterTrackName) ?? midi.find((t) => t.name === SETTINGS.legacyMasterTrackName) ?? null;
 }
 
 export async function createChordTrack(context: Ctx, name: string): Promise<LiveMidiTrack> {

@@ -16,15 +16,15 @@ and it tells you.
 
 ## ✨ What it does
 
-- 🎚️ **Extract Chords to Main Chord Track** — right-click any audio or MIDI track (or a
-  time selection on it). Chords land on a single `Master Chord Track`, replacing whatever was
+- 🎚️ **Extract Chords → Chord Track** — right-click any audio or MIDI track (or a
+  time selection on it). Chords land on a single `Chord Track`, replacing whatever was
   in that range. Run it on the piano, then the guitar, then the vocal bounce — they all
   accumulate into one chord map of your song.
-- ➕ **Extract Chords to New Chord Track** — same analysis, into a fresh `Chords: <track>`
+- ➕ **Extract Chords → New Track** — same analysis, into a fresh `Chord Track - <track>`
   track every time. Handy for comparing takes or instruments side by side.
 - ❓ **What's This Chord?** — right-click a MIDI clip, or select a time range on a MIDI
   track in the Arrangement and right-click. You get each chord in that span, its function
-  in the current key, and the pitch classes that make it up.
+  in the current key, and the notes that make it up (with octaves, e.g. `C3 E3 G3`).
 - 🖥️ **Panel** — open `Open HyperChord Panel…` once and every result is pushed to a local
   browser page you can park on a second screen. No modal to dismiss.
 

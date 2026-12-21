@@ -1,6 +1,7 @@
 import dialogHtml from "./dialog.html";
 
 import type { Ctx } from "../chordTrack/liveTypes.js";
+import { sanitize } from "../settingsStore.js";
 
 export interface ChordRow {
   start: string;
@@ -8,6 +9,7 @@ export interface ChordRow {
   chord: string;
   roman?: string | null;
   notes?: string;
+  confidence?: string;
 }
 
 export interface ChordListDialog {
@@ -20,6 +22,8 @@ export interface ChordListDialog {
   keys?: string[];
   note?: string;
   message?: string;
+  /** A Key dropdown in the header; each option carries the dialog in that key. */
+  keyMenu?: { selected: string; options: { value: string; label: string; view: Pick<ChordListDialog, "title" | "subtitle" | "rows"> }[] };
 }
 
 export function renderDialogHtml(data: ChordListDialog): string {
@@ -30,17 +34,45 @@ export function renderDialogHtml(data: ChordListDialog): string {
   return dialogHtml.replace(token, json);
 }
 
-export async function showChordListDialog(context: Ctx, data: ChordListDialog, width = 620, height = 460): Promise<void> {
+/** Resolves with the dialog's result JSON, or "" if it failed or was closed without one. */
+export async function showChordListDialog(context: Ctx, data: ChordListDialog, width = 620, height = 460): Promise<string> {
   const url = `data:text/html,${encodeURIComponent(renderDialogHtml(data))}`;
   try {
-    await context.ui.showModalDialog(url, width, height);
+    return await context.ui.showModalDialog(url, width, height);
   } catch (error) {
     console.error("hyper-chord: dialog failed:", error);
+    return "";
   }
 }
 
-export function showMessage(context: Ctx, title: string, message: string, note?: string): Promise<void> {
-  return showChordListDialog(context, { title, message, note }, 480, 220);
+/** Attach a Key dropdown: `build` renders the dialog in one key choice; the dropdown's views share `subtitle`. */
+export function withKeyMenu(
+  choices: { value: string; label: string }[],
+  selected: string,
+  subtitle: string,
+  build: (choice: string) => ChordListDialog,
+): ChordListDialog {
+  const options = choices.map(({ value, label }) => {
+    const r = build(value);
+    return { value, label, view: { title: r.title, subtitle, rows: r.rows } };
+  });
+  const sel = options.some((o) => o.value === selected) ? selected : "detect";
+  return { ...build(sel), keyMenu: { selected: sel, options } };
+}
+
+/** The key choice a dialog closed with, if it is a valid one. */
+export function chosenKey(raw: string): string | null {
+  let key: unknown;
+  try {
+    key = (JSON.parse(raw) as { key?: unknown }).key;
+  } catch {
+    return null;
+  }
+  return typeof key === "string" && sanitize({ key }).key === key ? key : null;
+}
+
+export async function showMessage(context: Ctx, title: string, message: string, note?: string): Promise<void> {
+  await showChordListDialog(context, { title, message, note }, 480, 220);
 }
 
 export function fmtBeat(beat: number): string {

@@ -40,6 +40,10 @@
 <body>
 <header><h1 id="title">Extract Chords</h1><div class="sub" id="subtitle"></div></header>
 <main>
+  <div class="row">
+    <div><label for="key">Key</label><div class="hint">Decides sharps or flats and the Roman numerals.</div></div>
+    <select id="key"></select>
+  </div>
   <div class="row" id="rowOnset">
     <div><label for="onset">Strum / arpeggio window</label><div class="hint">Notes starting within this span count as one chord.</div></div>
     <select id="onset"></select>
@@ -86,6 +90,8 @@
     for (const o of sel.options) if (best === null || Math.abs(Number(o.value) - value) < Math.abs(Number(best.value) - value)) best = o;
     if (best) best.selected = true;
   }
+  const keySel = document.getElementById("key");
+  for (const o of d.keyOptions || [{ value: "detect", label: "Detect automatically" }]) keySel.add(new Option(o.label, o.value, false, o.value === v.key));
   fill("onset", NOTE_CHOICES.slice(0, 6), v.onsetTolerance ?? 0.25, false);
   fill("minLen", NOTE_CHOICES.slice(1), v.minSegmentBeats ?? 0.5, false);
   fill("snap", NOTE_CHOICES.slice(1, 5), v.snapBeats ?? 0.25, true);
@@ -104,6 +110,7 @@
     midiInversions: document.getElementById("inv").checked,
     simplifyExtensions: document.getElementById("simp").checked,
     romanInClipName: document.getElementById("roman").checked,
+    key: keySel.value,
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Enter") document.getElementById("go").click();

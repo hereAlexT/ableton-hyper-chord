@@ -1,7 +1,7 @@
 import * as vm from "node:vm";
 import { describe, expect, it } from "vitest";
 
-import { renderDialogHtml } from "../src/ui/dialogs.js";
+import { chosenKey, renderDialogHtml, withKeyMenu } from "../src/ui/dialogs.js";
 
 /** Pull the first inline <script> out of the page and make sure it parses. */
 function firstScript(html: string): string {
@@ -26,5 +26,25 @@ describe("dialog rendering", () => {
     const html = renderDialogHtml({ title: "</script><b>x</b>" });
     expect(() => new vm.Script(firstScript(html))).not.toThrow();
     expect(html.split("</script>").length).toBe(3); // exactly the two real script blocks
+  });
+});
+
+describe("key menu", () => {
+  const choices = [{ value: "detect", label: "Detected: E Minor" }, { value: "project", label: "Follow project: C Major" }];
+  const build = (c: string) => ({ title: c, subtitle: `sub ${c}`, rows: [{ start: "1.1", end: "2.1", chord: c }] });
+
+  it("builds a view per choice with a shared subtitle and opens on the selected one", () => {
+    const d = withKeyMenu(choices, "project", "Piano", build);
+    expect(d.title).toBe("project");
+    expect(d.keyMenu?.selected).toBe("project");
+    expect(d.keyMenu?.options.map((o) => o.view.subtitle)).toEqual(["Piano", "Piano"]);
+    expect(withKeyMenu(choices, "4:minor", "Piano", build).keyMenu?.selected).toBe("detect");
+  });
+
+  it("reads back only valid key choices", () => {
+    expect(chosenKey(JSON.stringify({ status: "closed", key: "4:minor" }))).toBe("4:minor");
+    expect(chosenKey(JSON.stringify({ status: "closed" }))).toBeNull();
+    expect(chosenKey(JSON.stringify({ key: "H minor" }))).toBeNull();
+    expect(chosenKey("")).toBeNull();
   });
 });

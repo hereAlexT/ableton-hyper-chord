@@ -25,6 +25,13 @@ describe("extract options", () => {
     expect(parseOptionsResult("not json")).toBeNull();
   });
 
+  it("accepts only known key choices", () => {
+    expect(parseOptionsResult(JSON.stringify({ key: "4:minor" }))?.key).toBe("4:minor");
+    expect(parseOptionsResult(JSON.stringify({ key: "project" }))?.key).toBe("project");
+    expect(parseOptionsResult(JSON.stringify({ key: "12:minor" }))?.key).toBe("detect");
+    expect(parseOptionsResult(JSON.stringify({ key: "E minor" }))?.key).toBe("detect");
+  });
+
   it("round-trips through the storage directory", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hyperchord-opts-"));
     expect(loadExtractOptions(dir)).toEqual(DEFAULT_EXTRACT_OPTIONS);
@@ -34,7 +41,7 @@ describe("extract options", () => {
   });
 
   it("renders a dialog whose script parses and carries the values", () => {
-    const html = renderOptionsHtml({ title: "Extract", source: "midi", values: { ...DEFAULT_EXTRACT_OPTIONS, onsetTolerance: 0.5 } });
+    const html = renderOptionsHtml({ title: "Extract", source: "midi", values: { ...DEFAULT_EXTRACT_OPTIONS, onsetTolerance: 0.5 }, keyOptions: [] });
     const script = /<script>([\s\S]*?)<\/script>/.exec(html)![1]!;
     const sandbox: { window: Record<string, unknown> } = { window: {} };
     vm.runInNewContext(script, sandbox);
