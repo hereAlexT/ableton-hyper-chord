@@ -1,9 +1,11 @@
 /** Behavioural defaults. No UI for these yet; edit and rebuild. */
 export const SETTINGS = {
   /** The singleton chord track F1 updates in place. Found by exact name. */
-  masterTrackName: "Master Chord Track",
+  masterTrackName: "Chord Track",
+  /** Name used before 1.1; still found, and renamed on the next extract. */
+  legacyMasterTrackName: "Master Chord Track",
   /** F2 names new tracks `${newTrackPrefix}${source track name}`. */
-  newTrackPrefix: "Chords: ",
+  newTrackPrefix: "Chord Track - ",
   /** Chord boundaries are snapped to this grid (beats). 0 disables. */
   snapBeats: 0.25,
   /** Chords shorter than this (beats) are folded into a neighbour. */

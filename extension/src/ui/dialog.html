@@ -38,24 +38,31 @@
   button { background: var(--accent); border: none; padding: 6px 14px; cursor: pointer; color: #000; border-radius: 3px; font-weight: 600; }
   .empty { color: var(--muted); padding: 24px; text-align: center; }
   code { background: var(--border); padding: 1px 5px; border-radius: 3px; }
+  select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 3px; font: inherit; padding: 1px 4px; }
 </style>
 </head>
 <body>
-<header><h1 id="title"></h1><div class="sub" id="subtitle"></div></header>
+<header><h1 id="title"></h1><div class="sub"><span id="subtitle"></span><label id="keyWrap" hidden> · Key <select id="key"></select></label></div></header>
 <main id="main"></main>
 <div class="note" id="note" hidden></div>
-<footer><button onclick="closeWithResult({ status: 'closed' })">Close</button></footer>
+<footer><button id="done">Done</button></footer>
 <script>
   const d = window.__DATA__ || {};
-  document.getElementById("title").textContent = d.title || "HyperChord";
-  document.getElementById("subtitle").textContent = d.subtitle || "";
   const main = document.getElementById("main");
+  const keySel = document.getElementById("key");
+  function render(view) {
+    document.getElementById("title").textContent = view.title || "HyperChord";
+    document.getElementById("subtitle").textContent = view.subtitle || "";
+    main.replaceChildren();
+    renderBody(view.rows);
+  }
+  function renderBody(rows) {
   if (d.message) {
     const p = document.createElement("div");
     p.className = "empty";
     p.textContent = d.message;
     main.appendChild(p);
-  } else if (!d.rows || d.rows.length === 0) {
+  } else if (!rows || rows.length === 0) {
     main.innerHTML = '<div class="empty">No chords found.</div>';
   } else {
     const keys = d.keys || ["start", "end", "chord", "roman", "notes"];
@@ -68,7 +75,7 @@
     thead.appendChild(hr);
     table.appendChild(thead);
     const tbody = document.createElement("tbody");
-    for (const r of d.rows) {
+    for (const r of rows) {
       const tr = document.createElement("tr");
       for (const k of keys) {
         const td = document.createElement("td");
@@ -82,11 +89,25 @@
     table.appendChild(tbody);
     main.appendChild(table);
   }
+  }
+  const menu = d.keyMenu;
+  if (menu) {
+    for (const o of menu.options) keySel.add(new Option(o.label, o.value, false, o.value === menu.selected));
+    const pick = () => render(menu.options.find((o) => o.value === keySel.value).view);
+    keySel.onchange = pick;
+    document.getElementById("keyWrap").hidden = false;
+    pick();
+  } else render(d);
+  document.getElementById("done").onclick = () => closeWithResult({ status: "closed", key: menu ? keySel.value : undefined });
   if (d.note) {
     const n = document.getElementById("note");
     n.hidden = false;
     n.textContent = d.note;
   }
+  document.addEventListener("keydown", (e) => {
+    if (e.target === keySel && e.key === "Enter") return;
+    if (e.key === "Enter" || e.key === "Escape") document.getElementById("done").click();
+  });
 </script>
 </body>
 </html>

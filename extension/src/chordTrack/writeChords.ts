@@ -72,20 +72,32 @@ export function notesFor(label: string, lengthBeats: number, voicingBase: number
   return voicing(label, voicingBase).map((pitch) => ({ pitch, startTime: 0, duration: lengthBeats, velocity: 100 }));
 }
 
+/** A clip or cue point named after a chord, so it can be renamed when the key changes. */
+export interface NamedChord {
+  target: { name: string };
+  label: string;
+}
+
+/** Rename in one undo step, e.g. after the user picks another key. */
+export function renameChords(context: Ctx, named: NamedChord[], opts: Pick<WriteOptions, "spelling" | "key" | "romanInClipName">): void {
+  context.withinTransaction(() => {
+    for (const n of named) n.target.name = chordText(n.label, opts);
+  });
+}
+
 /**
  * Write chord clips. Three undo steps: clear (if asked), create clips,
  * name + fill them — withinTransaction can't span the awaits between them.
- * Returns the number of clips written.
  */
 export async function writeChordClips(
   context: Ctx,
   track: LiveMidiTrack,
   segments: ChordSegment[],
   opts: WriteOptions,
-): Promise<number> {
+): Promise<NamedChord[]> {
   const prepared = prepareSegments(segments, opts.snapBeats, opts.minSegmentBeats);
   if (opts.clearRange) await track.clearClipsInRange(opts.clearRange.start, opts.clearRange.end);
-  if (prepared.length === 0) return 0;
+  if (prepared.length === 0) return [];
 
   const clips = await context.withinTransaction(() =>
     Promise.all(prepared.map((s) => track.createMidiClip(s.start, s.end - s.start))),
@@ -98,11 +110,11 @@ export async function writeChordClips(
       clip.notes = notesFor(s.label, s.end - s.start, opts.voicingBase);
     });
   });
-  return clips.length;
+  return clips.map((clip, i) => ({ target: clip, label: prepared[i]!.label }));
 }
 
 /** Optional locators at every chord change. */
-export async function writeCuePoints(context: Ctx, segments: ChordSegment[], opts: WriteOptions): Promise<void> {
+export async function writeCuePoints(context: Ctx, segments: ChordSegment[], opts: WriteOptions): Promise<NamedChord[]> {
   const prepared = prepareSegments(segments, opts.snapBeats, opts.minSegmentBeats);
   const song = context.application.song;
   const cues = await context.withinTransaction(() => Promise.all(prepared.map((s) => song.createCuePoint(s.start))));
@@ -111,4 +123,5 @@ export async function writeCuePoints(context: Ctx, segments: ChordSegment[], opt
       cue.name = clipNameFor(prepared[i]!.label, opts);
     });
   });
+  return cues.map((cue, i) => ({ target: cue, label: prepared[i]!.label }));
 }

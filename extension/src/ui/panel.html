@@ -55,7 +55,7 @@
       d.className = "chip";
       d.innerHTML = '<span class="c"></span><span class="t"></span>';
       d.querySelector(".c").textContent = r.chord + (r.roman ? "  " + r.roman : "");
-      d.querySelector(".t").textContent = r.start + " – " + r.end + (r.notes ? "  " + r.notes : "");
+      d.querySelector(".t").textContent = r.start + " – " + r.end + (r.notes || r.confidence ? "  " + (r.notes || r.confidence) : "");
       chips.appendChild(d);
     }
     const li = document.createElement("li");

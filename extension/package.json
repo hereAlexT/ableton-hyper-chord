@@ -15,14 +15,15 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "parity:build": "tsx tools/build-parity-ref.ts",
-    "smoke:crema": "tsx tools/smoke-crema.ts"
+    "smoke:crema": "tsx tools/smoke-crema.ts",
+    "preview:ui": "esbuild tools/preview-ui.ts --bundle --platform=node --format=esm --loader:.html=text --packages=external --outfile=.dev/preview-ui.mjs --log-level=warning && node .dev/preview-ui.mjs"
   },
   "dependencies": {
-    "@ableton-extensions/sdk": "file:./vendor/ableton-extensions-sdk-1.0.0-beta.1.tgz",
+    "@ableton-extensions/sdk": "file:./vendor/ableton-extensions-sdk-1.0.0-beta.2.tgz",
     "onnxruntime-node": "^1.29.0"
   },
   "devDependencies": {
-    "@ableton-extensions/cli": "file:./vendor/ableton-extensions-cli-1.0.0-beta.1.tgz",
+    "@ableton-extensions/cli": "file:./vendor/ableton-extensions-cli-1.0.0-beta.2.tgz",
     "@types/node": "^24.1.0",
     "esbuild": "0.28.1",
     "tsx": "^4.19.0",

@@ -1,4 +1,4 @@
-// Browser panel: start the local server and hand the user its URL.
+// Browser panel: start the local server and open it in the default browser.
 
 import type { Ctx } from "../chordTrack/liveTypes.js";
 import { showMessage } from "../ui/dialogs.js";
@@ -8,22 +8,17 @@ export function registerPanelCommands(context: Ctx, deps: { panel: Panel }): voi
   context.commands.registerCommand("hyperchord.openPanel", () => {
     void (async () => {
       try {
-        const url = await deps.panel.start();
+        // The browser opening is the feedback; a modal telling the user to open it is noise.
+        await deps.panel.start();
         deps.panel.openInBrowser();
-        await showMessage(
-          context,
-          "HyperChord Panel",
-          `Open ${url} in a browser and leave it open.`,
-          "Every “What's This Chord?” and “Extract Chords” result is pushed there as it happens.",
-        );
       } catch (error) {
         console.error("hyper-chord: panel failed:", error);
-        await showMessage(context, "HyperChord Panel", error instanceof Error ? error.message : String(error));
+        await showMessage(context, "Can’t Open Panel", error instanceof Error ? error.message : String(error));
       }
     })();
   });
 
-  for (const scope of ["MidiClip", "MidiTrack", "AudioTrack"] as const) {
+  for (const scope of ["MidiClip", "AudioClip", "MidiTrack", "AudioTrack"] as const) {
     context.ui
       .registerContextMenuAction(scope, "Open HyperChord Panel…", "hyperchord.openPanel")
       .catch((e) => console.error(`hyper-chord: could not register panel action on ${scope}:`, e));

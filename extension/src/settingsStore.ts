@@ -19,6 +19,8 @@ export interface ExtractOptions {
   simplifyExtensions: boolean;
   /** Clip names carry the Roman-numeral function. */
   romanInClipName: boolean;
+  /** `detect`, `project` or an explicit key like `4:minor`; shared with What's This Chord. */
+  key: string;
 }
 
 export const DEFAULT_EXTRACT_OPTIONS: ExtractOptions = {
@@ -28,6 +30,7 @@ export const DEFAULT_EXTRACT_OPTIONS: ExtractOptions = {
   midiInversions: SETTINGS.midiInversions,
   simplifyExtensions: SETTINGS.simplifyExtensions,
   romanInClipName: SETTINGS.romanInClipName,
+  key: "detect",
 };
 
 const FILE = "extract-options.json";
@@ -67,5 +70,6 @@ export function sanitize(raw: Partial<ExtractOptions> | null | undefined): Extra
     midiInversions: bool(raw?.midiInversions, d.midiInversions),
     simplifyExtensions: bool(raw?.simplifyExtensions, d.simplifyExtensions),
     romanInClipName: bool(raw?.romanInClipName, d.romanInClipName),
+    key: typeof raw?.key === "string" && /^(detect|project|([0-9]|1[01]):(major|minor))$/.test(raw.key) ? raw.key : d.key,
   };
 }

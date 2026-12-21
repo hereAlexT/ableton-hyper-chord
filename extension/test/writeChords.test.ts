@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { chordText, notesFor, prepareSegments } from "../src/chordTrack/writeChords.js";
-import { whatsThisChord } from "../src/commands/whatsThisChord.js";
+import { summarize } from "../src/commands/extract.js";
+import { whatsThisChord, whatsThisChordInKeys } from "../src/commands/whatsThisChord.js";
 import type { KeyContext } from "../src/analysis/keyContext.js";
 
 const seg = (start: number, end: number, label: string, confidence = 1) => ({ start, end, label, confidence });
@@ -63,7 +64,7 @@ describe("whatsThisChord", () => {
     ];
     const r = whatsThisChord(cMajor, "Piano", notes);
     expect(r.title).toBe("C (I)");
-    expect(r.rows?.[0]?.notes).toBe("C E G");
+    expect(r.rows?.[0]?.notes).toBe("C3 E3 G3");
     expect(r.note).toBeUndefined();
   });
 
@@ -75,7 +76,8 @@ describe("whatsThisChord", () => {
     const r = whatsThisChord(bbMajor, "Keys", notes);
     expect(r.title).toBe("2 chords");
     expect(r.rows?.map((x) => x.chord)).toEqual(["Bb (I)", "Gm (vi)"]);
-    expect(r.note).toMatch(/whole clip/);
+    expect(r.rows?.map((x) => x.notes)).toEqual(["Bb2 D3 F3", "G2 Bb2 D3"]);
+    expect(r.note).toBeUndefined();
   });
 
   it("ignores the selection flags in selection mode", () => {
@@ -87,5 +89,38 @@ describe("whatsThisChord", () => {
 
   it("explains an empty clip", () => {
     expect(whatsThisChord(cMajor, "Empty", []).message).toMatch(/No notes/);
+  });
+});
+
+describe("extract summary", () => {
+  it("drops the Confidence column when every chord is certain (MIDI)", () => {
+    const r = summarize("t", "s", [seg(0, 4, "C:maj"), seg(4, 8, "G:maj")], cMajor);
+    expect(r.columns).toEqual(["Start", "End", "Chord"]);
+    expect(r.keys).toEqual(["start", "end", "chord"]);
+  });
+
+  it("keeps it when any chord is uncertain (audio)", () => {
+    const r = summarize("t", "s", [seg(0, 4, "C:maj", 0.72), seg(4, 8, "G:maj")], cMajor);
+    expect(r.columns).toContain("Confidence");
+    expect(r.rows?.[0]?.confidence).toBe("72%");
+  });
+});
+
+describe("whatsThisChordInKeys", () => {
+  // Em then C, in a C major project.
+  const notes = [52, 55, 59].map((p) => ({ pitch: p, startTime: 0, duration: 4 })).concat([48, 52, 55].map((p) => ({ pitch: p, startTime: 4, duration: 1 })));
+
+  it("defaults to the detected key and lets the menu switch to the project's", () => {
+    const r = whatsThisChordInKeys(cMajor, "detect", "Keys", notes);
+    expect(r.keyMenu?.selected).toBe("detect");
+    expect(r.rows?.map((x) => x.chord)).toEqual(["Em (i)", "C (VI)"]);
+    const project = r.keyMenu?.options.find((o) => o.value === "project");
+    expect(project?.view.rows?.map((x) => x.chord)).toEqual(["Em (iii)", "C (I)"]);
+    expect(project?.view.subtitle).toBe("Keys");
+  });
+
+  it("opens on a remembered explicit key, and falls back to detect for unknown ones", () => {
+    expect(whatsThisChordInKeys(cMajor, "7:major", "Keys", notes).rows?.[1]?.chord).toBe("C (IV)");
+    expect(whatsThisChordInKeys(cMajor, "bogus", "Keys", notes).keyMenu?.selected).toBe("detect");
   });
 });
