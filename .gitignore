@@ -11,3 +11,6 @@ extension/.env
 
 # OS cruft
 .DS_Store
+
+# Packaged extension (attached to GitHub releases, not committed)
+*.ablx
